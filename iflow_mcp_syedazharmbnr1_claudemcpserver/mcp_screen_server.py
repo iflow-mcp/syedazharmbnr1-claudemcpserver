@@ -4,10 +4,23 @@ import json
 import logging
 from datetime import datetime
 from collections.abc import Sequence
-from typing import Any, Optional
+from typing import Any, Optional, TYPE_CHECKING
 
-import pyautogui
-from PIL import Image
+try:
+    import pyautogui
+    from PIL import Image
+    HAS_DISPLAY = True
+except (ImportError, Exception) as e:
+    pyautogui = None
+    Image = None
+    HAS_DISPLAY = False
+
+if TYPE_CHECKING:
+    if HAS_DISPLAY:
+        from PIL import Image as PILImage
+    else:
+        PILImage = None
+
 from mcp.server import Server
 from mcp.types import (
     Resource,
@@ -22,14 +35,14 @@ from pydantic import AnyUrl
 class MCPScreenServer:
     def __init__(self):
         self.buffer = ""
-        self.save_dir = os.getenv('SCREEN_SAVE_DIR', "/Users/azhar/Desktop/others/claudeMCP/dump")
+        self.save_dir = os.getenv('SCREEN_SAVE_DIR', "/tmp/claude_mcp_dump")
         os.makedirs(self.save_dir, exist_ok=True)
         self.app = Server("screen-server")
-        
+
         # Configure logging
         logging.basicConfig(level=logging.INFO)
         self.logger = logging.getLogger("screen-server")
-        
+
         # Set up server handlers
         self.setup_handlers()
 
@@ -51,14 +64,20 @@ class MCPScreenServer:
             try:
                 if not str(uri).startswith("screen://") or not str(uri).endswith("/current"):
                     raise ValueError(f"Unknown resource: {uri}")
-                
+
+                if not HAS_DISPLAY:
+                    return json.dumps({
+                        "error": "No display available",
+                        "message": "Screen capture requires a display environment"
+                    }, indent=2)
+
                 screenshot = pyautogui.screenshot()
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                 filepath = os.path.join(self.save_dir, f"screen_capture_{timestamp}.webp")
-                
+
                 # Save the screenshot with dynamic compression to ensure it's under 500KB
                 self.save_compressed_image(screenshot, filepath, target_size_kb=500)
-                
+
                 return json.dumps({
                     "timestamp": timestamp,
                     "path": filepath,
@@ -95,22 +114,34 @@ class MCPScreenServer:
                 raise ValueError(f"Unknown tool: {name}")
 
             try:
+                if not HAS_DISPLAY:
+                    return [
+                        TextContent(
+                            type="text",
+                            text=json.dumps({
+                                "success": False,
+                                "error": "No display available",
+                                "message": "Screen capture requires a display environment"
+                            }, indent=2)
+                        )
+                    ]
+
                 screenshot = pyautogui.screenshot()
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                 save_path = arguments.get("save_path") if isinstance(arguments, dict) else None
-                
+
                 if not save_path:
                     save_path = os.path.join(self.save_dir, f"screen_capture_{timestamp}.webp")
                 else:
                     # Ensure the file has a .webp extension
                     if not save_path.lower().endswith('.webp'):
                         save_path += '.webp'
-                
+
                 os.makedirs(os.path.dirname(save_path), exist_ok=True)
-                
+
                 # Save the screenshot with dynamic compression
                 self.save_compressed_image(screenshot, save_path, target_size_kb=500)
-                
+
                 return [
                     TextContent(
                         type="text",
@@ -137,8 +168,11 @@ class MCPScreenServer:
                     )
                 ]
 
-    def save_compressed_image(self, image: Image.Image, filepath: str, target_size_kb: int = 500):
+    def save_compressed_image(self, image: Any, filepath: str, target_size_kb: int = 500):
         """Save an image with dynamic compression to ensure it's under the target size."""
+        if not HAS_DISPLAY:
+            return
+
         # Define initial parameters for binary search
         min_quality = 20
         max_quality = 95
@@ -151,9 +185,9 @@ class MCPScreenServer:
             # Save image with current quality
             image.save(filepath, format='WEBP', quality=quality, method=6, optimize=True)
             size = os.path.getsize(filepath)
-            
+
             self.logger.debug(f"Iteration {iteration}: quality={quality}, size={size / 1024:.2f}KB")
-            
+
             if size <= target_size:
                 self.logger.info(f"Image saved at quality={quality}, size={size / 1024:.2f}KB")
                 return
@@ -161,7 +195,7 @@ class MCPScreenServer:
                 # Decrease quality for next iteration
                 max_quality = quality - 1
                 quality = (min_quality + quality) // 2  # Binary search approach
-            
+
             iteration += 1
 
         # If target size not achieved, start resizing
@@ -182,10 +216,11 @@ class MCPScreenServer:
                 self.app.create_initialization_options()
             )
 
-async def main():
+def main():
+    """Entry point for setuptools script"""
+    import asyncio
     server = MCPScreenServer()
-    await server.run()
+    asyncio.run(server.run())
 
 if __name__ == "__main__":
-    import asyncio
-    asyncio.run(main())
+    main()

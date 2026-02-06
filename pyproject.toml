@@ -1,0 +1,34 @@
+[project]
+name = "iflow-mcp_syedazharmbnr1-claudemcpserver"
+version = "1.0.0"
+description = "MCP server collection for Claude Desktop with screen capture, computer control, and data analysis capabilities"
+authors = [
+    {name = "syedazharmbnr1", email = "noreply@example.com"}
+]
+requires-python = ">=3.8"
+dependencies = [
+    "pyautogui>=0.9.53",
+    "pillow>=9.5.0",
+    "pydantic>=2.0.0",
+    "mcp>=0.9.0",
+    "python-dotenv>=1.0.0",
+    "duckdb>=0.9.0",
+    "fastapi>=0.104.0",
+    "uvicorn>=0.24.0",
+    "websockets>=12.0",
+    "mss>=9.0.0",
+    "pyperclip>=1.8.0",
+]
+
+[project.scripts]
+claudemcpserver = "iflow_mcp_syedazharmbnr1_claudemcpserver.mcp_screen_server:main"
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["iflow_mcp_syedazharmbnr1_claudemcpserver"]
+
+[tool.setuptools.package-data]
+"*" = ["*.py", "*.json", "*.md"]

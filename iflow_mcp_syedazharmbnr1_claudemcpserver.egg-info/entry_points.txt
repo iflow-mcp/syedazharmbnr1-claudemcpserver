@@ -1,0 +1,2 @@
+[console_scripts]
+claudemcpserver = iflow_mcp_syedazharmbnr1_claudemcpserver.mcp_screen_server:main

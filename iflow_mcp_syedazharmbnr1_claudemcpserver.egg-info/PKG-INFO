@@ -1,0 +1,17 @@
+Metadata-Version: 2.4
+Name: iflow-mcp_syedazharmbnr1-claudemcpserver
+Version: 1.0.0
+Summary: MCP server collection for Claude Desktop with screen capture, computer control, and data analysis capabilities
+Author-email: syedazharmbnr1 <noreply@example.com>
+Requires-Python: >=3.8
+Requires-Dist: pyautogui>=0.9.53
+Requires-Dist: pillow>=9.5.0
+Requires-Dist: pydantic>=2.0.0
+Requires-Dist: mcp>=0.9.0
+Requires-Dist: python-dotenv>=1.0.0
+Requires-Dist: duckdb>=0.9.0
+Requires-Dist: fastapi>=0.104.0
+Requires-Dist: uvicorn>=0.24.0
+Requires-Dist: websockets>=12.0
+Requires-Dist: mss>=9.0.0
+Requires-Dist: pyperclip>=1.8.0
